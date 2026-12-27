@@ -82,9 +82,9 @@ const b64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 async function ytDec(pw){const e=await (await fetch(YT+'data.enc.json?'+Date.now())).json();const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
  const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(e.salt),iterations:e.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.iv)},k,b64(e.ct))))}
-const WS=['plan','img_wait','up_wait'];
+const WS=['plan','img_wait','up_wait'],GAP_MIN=6; // 하루 쇼츠 이 수보다 적으면 빈 날 (두뇌퀴즈 방 기준, 바뀌면 여기만 수정)
 function ytSet(d){const r=d.report||{};const wt=(d.props||[]).reduce((a,p)=>a+(p.shorts||[]).concat(p.longs||[]).filter(i=>WS.includes(i.stage)).length,0);
- const gap=(r.sched||[]).filter(x=>x.shorts<6).length,subs=r.subs,ts=String(d.built||r.ts||'').slice(5,16).replace('T',' ').replace('-','/');
+ const gap=(r.sched||[]).filter(x=>x.shorts<GAP_MIN).length,subs=r.subs,ts=String(d.built||r.ts||'').slice(5,16).replace('T',' ').replace('-','/');
  const K=n=>n==null?'-':n>=10000?(n/10000).toFixed(1)+'만':n.toLocaleString();
  YQ={chips:`<span class="chip b">컨펌 ${wt}</span><span class="chip ${gap?'r':'g'}">예약 빈 날 ${gap}일</span><span class="chip">구독자 ${K(subs)}</span><span class="chip" style="color:var(--t4);font-weight:500">${ts} 갱신</span>`,
   todos:[[wt,'두뇌퀴즈 · 컨펌 기다리는 것','var(--blue)',YT],[gap,'두뇌퀴즈 · 예약 빈 날 (3일 중)','var(--red)',YT]].filter(x=>x[0])}}
