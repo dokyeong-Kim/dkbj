@@ -28,6 +28,7 @@ body{margin:0;background:var(--bg);font-family:Pretendard,-apple-system,sans-ser
 .go{margin-top:18px;font-size:14px;font-weight:600;color:var(--blue)}
 .todo{display:flex;align-items:center;gap:12px;padding:14px 12px;margin:0 -12px;text-decoration:none;color:inherit;border-radius:14px}
 .todo:hover{background:var(--line)}
+.lock{margin-top:14px;padding:16px;border-radius:16px;background:var(--line)}.lock b{display:block;font-size:15px;margin-bottom:10px}.lock input{width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:12px 14px;border:1px solid #ddd;border-radius:12px;background:#fff}.lock .er{color:var(--red);font-size:13px;margin-top:8px;min-height:16px}
 .todo .dot{width:8px;height:8px;border-radius:50%;flex:none}.todo .t{flex:1;font-size:15px;font-weight:500;color:var(--t2)}.todo .k{font-size:16px;font-weight:700}
 .chev{color:#c4cad1;font-size:20px}
 .muted{font-size:13px;color:var(--t4);margin-top:14px}
@@ -48,17 +49,19 @@ body{margin:0;background:var(--bg);font-family:Pretendard,-apple-system,sans-ser
 <script>
 const d=new Date();document.getElementById('today').textContent=`${d.getMonth()+1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}요일`;
 const YM='https://dokyeong-kim.github.io/yammy-lab/',YT='https://dokyeong-kim.github.io/th-lab-1215/yt/';
-let YD=null;
+let YD=null,YQ=null,YLOCK=false;
 const P={
  sns:{name:'SNS',list:()=>[{url:YM,ico:'🍓',bg:'#fff0f3',n:'야미노트',d:'레시피·상품 카드뉴스 인스타 @yammy._.note',chips:YD?YD.chips:'<span class="chip">불러오는 중</span>'}],
   todos:()=>YD?YD.todos:[],note:'야미노트 숫자는 대시보드 데이터에서 열 때마다 새로 읽어와'},
- yt:{name:'YouTube',list:()=>[{url:YT,ico:'▶️',bg:'#ffeeee',n:'60대부터 두뇌퀴즈',d:'PM 대시보드 · 비밀번호 필요',chips:'<span class="chip">구독자 13,418 <span style="color:var(--t4);font-weight:500">12/27 기준</span></span>'}],
-  todos:()=>[[null,'두뇌퀴즈 PM 대시보드에서 진행 보드 보기','var(--red)',YT]],note:'유튜브 대시보드는 비밀번호가 걸려 있어서 숫자를 자동으로 못 읽어'}
+ yt:{name:'YouTube',list:()=>[{url:YT,ico:'▶️',bg:'#ffeeee',n:'60대부터 두뇌퀴즈',d:'PM 대시보드',chips:YQ?YQ.chips:(YLOCK?'<span class="chip">비밀번호 한 번 넣으면 숫자가 보여</span>':'<span class="chip">불러오는 중</span>')}],
+  todos:()=>YQ?YQ.todos:[[null,'두뇌퀴즈 PM 대시보드에서 진행 보드 보기','var(--red)',YT]],note:'두뇌퀴즈 숫자는 PM 대시보드 데이터에서 열 때마다 새로 읽어와'}
 };
 function go(k){if(!P[k])k='sns';location.hash=k;const p=P[k];
  document.querySelectorAll('.tab button').forEach(b=>b.classList.toggle('on',b.dataset.k===k));
  const L=p.list();document.getElementById('pT').innerHTML=`${p.name} 프로젝트 <span>${L.length}개</span>`;
+ document.getElementById('ylk')?.remove();
  document.getElementById('cards').innerHTML=L.map(x=>`<a class="prj" href="${x.url}"><div class="hd"><div class="ico" style="background:${x.bg}">${x.ico}</div><div><div class="n">${x.n}</div><div class="d">${x.d}</div></div></div><div class="chips">${x.chips}</div><div class="go">들어가기 ›</div></a>`).join('');
+ if(k==='yt'&&YLOCK&&!YQ)document.getElementById('cards').insertAdjacentHTML('afterend','<div class="lock" id="ylk"><b>두뇌퀴즈 PM 대시보드 비밀번호</b><input id="ypw" type="password" placeholder="한 번만 넣으면 다음부터 바로 열려" onkeydown="if(event.key===\'Enter\')ytTry(this.value)"><div class="er" id="yer"></div></div>');
  const T=p.todos();document.getElementById('tdN').textContent=T.filter(r=>r[0]).length?T.reduce((a,r)=>a+(r[0]||0),0)+'건':'';
  document.getElementById('todos').innerHTML=T.map(r=>`<a class="todo" href="${r[3]}"><span class="dot" style="background:${r[2]}"></span><span class="t">${r[1]}</span>${r[0]!=null?`<span class="k">${r[0]}</span>`:''}<span class="chev">›</span></a>`).join('')||'<div class="todo"><span class="t">밀린 일 없어</span></div>';
  document.getElementById('tdNote').textContent=p.note;
@@ -74,4 +77,18 @@ go(location.hash.slice(1));addEventListener('hashchange',()=>go(location.hash.sl
  YD={pend,chips:`<span class="chip g">게시 ${done}</span><span class="chip o">날짜 미정 ${wait}</span><span class="chip b">컨펌 ${pend}</span><span class="chip r">알림 ${al}</span>`,
   todos:[[pend,'야미노트 · 컨펌 기다리는 것','var(--blue)',YM+'#/confirm'],[wait,'야미노트 · 올릴 날짜 정하기','var(--org)',YM+'#/cal'],[al,'야미노트 · 알림','var(--red)',YM+'#/alerts']].filter(r=>r[0])};
  go(location.hash.slice(1))})();
+
+const b64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function ytDec(pw){const e=await (await fetch(YT+'data.enc.json?'+Date.now())).json();const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+ const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(e.salt),iterations:e.iter,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+ return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.iv)},k,b64(e.ct))))}
+const WS=['plan','img_wait','up_wait'];
+function ytSet(d){const r=d.report||{};const wt=(d.props||[]).reduce((a,p)=>a+(p.shorts||[]).concat(p.longs||[]).filter(i=>WS.includes(i.stage)).length,0);
+ const gap=(r.sched||[]).filter(x=>x.shorts<6).length,subs=r.subs,ts=String(d.built||r.ts||'').slice(5,16).replace('T',' ').replace('-','/');
+ const K=n=>n==null?'-':n>=10000?(n/10000).toFixed(1)+'만':n.toLocaleString();
+ YQ={chips:`<span class="chip b">컨펌 ${wt}</span><span class="chip ${gap?'r':'g'}">예약 빈 날 ${gap}일</span><span class="chip">구독자 ${K(subs)}</span><span class="chip" style="color:var(--t4);font-weight:500">${ts} 갱신</span>`,
+  todos:[[wt,'두뇌퀴즈 · 컨펌 기다리는 것','var(--blue)',YT],[gap,'두뇌퀴즈 · 예약 빈 날 (3일 중)','var(--red)',YT]].filter(x=>x[0])}}
+async function ytTry(pw){try{const d=await ytDec(pw);localStorage.setItem('ytpm',pw);YLOCK=false;ytSet(d)}catch(e){const er=document.getElementById('yer');if(er)er.textContent='비밀번호가 달라요';return}go(location.hash.slice(1))}
+(async()=>{const sv=localStorage.getItem('ytpm');if(!sv){YLOCK=true;go(location.hash.slice(1));return}
+ try{ytSet(await ytDec(sv))}catch(e){localStorage.removeItem('ytpm');YLOCK=true}go(location.hash.slice(1))})();
 </script></body></html>
